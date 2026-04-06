@@ -1,0 +1,276 @@
+# VAIHE 5 - Tehtävä 5.3: CI/CD-pipeline
+# ========================================
+#
+# OPPIMISAIHEET:
+# - GitHub Actions: workflow → job → step hierarkia
+# - Triggers: push, pull_request, schedule, workflow_dispatch
+# - Matrix strategy: testaa usealla Python-versiolla rinnakkain
+# - Caching: pip-välimuisti nopeuttaa asennusta ~70%
+# - Artifacts: mallien ja raporttien tallennus CI:ssä
+# - Secrets: ${{ secrets.X }} — API-avaimet turvallisesti
+# - Environments: dev/staging/production -erottelu
+# - Conditional jobs: deploy vain main-branchista + testit läpi
+#
+# PARANNUS vs alkuperäinen:
+# - Pip caching (nopeampi)
+# - Security scanning (pip-audit)
+# - Contract validation (data contracts)
+# - Integration tests erikseen (hitaammat)
+# - DVC pipeline reproducibility check
+# - Docker build + push
+# - Multi-environment deploy
+#
+# TODO: Poista kommenttimerkit (#) ja täydennä kun olet valmis.
+#       Testaa ensin lokaalisti: act (https://github.com/nektos/act)
+
+name: ML Pipeline CI/CD
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+  # Viikoittainen uudelleenkoulutus
+  # TODO: Ota käyttöön kun pipeline on valmis:
+  # schedule:
+  #   - cron: '0 6 * * 1'  # Maanantaisin klo 6:00 UTC
+  workflow_dispatch:  # Manuaalinen käynnistys GitHub UI:sta
+
+# Estä päällekkäiset ajot samasta branchista
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHON_VERSION: '3.11'
+  USE_SYNTHETIC_DATA: 'true'  # CI käyttää aina synteettistä dataa
+
+jobs:
+  # ============================================================
+  # JOB 1: Koodin laatu (nopea, ajetaan aina)
+  # ============================================================
+  quality:
+    name: "Code Quality"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      # TODO: Pip caching — nopeuttaa asennusta merkittävästi
+      # - uses: actions/cache@v4
+      #   with:
+      #     path: ~/.cache/pip
+      #     key: ${{ runner.os }}-pip-quality-${{ hashFiles('requirements.txt') }}
+      #     restore-keys: ${{ runner.os }}-pip-quality-
+
+      # TODO: Asenna lint-työkalut
+      # - run: pip install ruff mypy
+
+      # TODO: Ruff lint
+      # - name: Ruff lint
+      #   run: ruff check src/ tests/
+
+      # TODO: Ruff format check (ei muuta tiedostoja, vain tarkistaa)
+      # - name: Ruff format check
+      #   run: ruff format --check src/ tests/
+
+      # TODO: Mypy type check
+      # - name: Type check
+      #   run: mypy src/ --ignore-missing-imports
+
+  # ============================================================
+  # JOB 2: Tietoturva (rinnakkain qualityn kanssa)
+  # ============================================================
+  security:
+    name: "Security Scan"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      # TODO: Skannaa riippuvuudet
+      # - run: pip install pip-audit
+      # - name: Audit dependencies
+      #   run: pip-audit -r requirements.txt
+
+  # ============================================================
+  # JOB 3: Yksikkötestit (vaatii quality-jobin)
+  # ============================================================
+  unit-tests:
+    name: "Unit Tests (Python ${{ matrix.python-version }})"
+    needs: quality
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false  # Älä pysäytä muita jos yksi versio epäonnistuu
+      matrix:
+        python-version: ['3.10', '3.11', '3.12']
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      # TODO: Pip caching
+      # - uses: actions/cache@v4
+      #   with:
+      #     path: ~/.cache/pip
+      #     key: ${{ runner.os }}-pip-${{ matrix.python-version }}-${{ hashFiles('requirements.txt') }}
+
+      # TODO: Asenna riippuvuudet
+      # - run: pip install -r requirements.txt
+
+      # TODO: Aja yksikkötestit + coverage
+      # - name: Run unit tests
+      #   run: pytest tests/ -v --cov=src --cov-report=xml -m "not integration and not slow"
+
+      # TODO: Lataa coverage-raportti (valinnainen)
+      # - name: Upload coverage
+      #   if: matrix.python-version == '3.11'
+      #   uses: actions/upload-artifact@v4
+      #   with:
+      #     name: coverage-report
+      #     path: coverage.xml
+
+  # ============================================================
+  # JOB 4: Data contract validointi
+  # ============================================================
+  contracts:
+    name: "Data Contracts"
+    needs: quality
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      # TODO: Validoi data contractit
+      # - run: pip install -r requirements.txt
+      # - name: Validate contracts
+      #   run: python -m src.contracts
+
+  # ============================================================
+  # JOB 5: Integraatiotestit (hitaammat, ajetaan yksikkötestien jälkeen)
+  # ============================================================
+  integration-tests:
+    name: "Integration Tests"
+    needs: unit-tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      # TODO: Asenna ja aja integraatiotestit synteettisellä datalla
+      # - run: pip install -r requirements.txt
+      # - name: Run integration tests
+      #   env:
+      #     USE_SYNTHETIC_DATA: 'true'
+      #   run: pytest tests/test_integration.py -v -m integration
+
+  # ============================================================
+  # JOB 6: Train + Evaluate (vain main-branch)
+  # ============================================================
+  train:
+    name: "Train & Evaluate"
+    needs: integration-tests
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      # TODO: Asenna riippuvuudet
+      # - run: pip install -r requirements.txt
+
+      # TODO: Aja DVC pipeline (toistettava koulutus)
+      # - name: Run DVC pipeline
+      #   env:
+      #     USE_SYNTHETIC_DATA: 'true'
+      #   run: dvc repro
+
+      # TODO: Tallenna malli + metriikat artefaktina
+      # - name: Upload model artifact
+      #   uses: actions/upload-artifact@v4
+      #   with:
+      #     name: trained-model-${{ github.sha }}
+      #     path: |
+      #       models/
+      #       reports/metrics.json
+      #     retention-days: 30
+
+      # TODO: Kommentoi metriikat PR:ään (valinnainen)
+      # - name: Comment metrics on PR
+      #   if: github.event_name == 'pull_request'
+      #   uses: actions/github-script@v7
+      #   with:
+      #     script: |
+      #       const fs = require('fs');
+      #       const metrics = JSON.parse(fs.readFileSync('reports/metrics.json', 'utf8'));
+      #       github.rest.issues.createComment({
+      #         issue_number: context.issue.number,
+      #         owner: context.repo.owner,
+      #         repo: context.repo.repo,
+      #         body: `## Model Metrics\n| Metric | Value |\n|--------|-------|\n| PR-AUC | ${metrics.pr_auc} |\n| ROC-AUC | ${metrics.roc_auc} |`
+      #       });
+
+  # ============================================================
+  # JOB 7: Docker Build + Deploy (vain main, testit + training läpi)
+  # ============================================================
+  deploy:
+    name: "Build & Deploy"
+    needs: train
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    # TODO: Lisää environment kun olet konfiguroinut GitHub Environments:
+    # environment:
+    #   name: production
+    #   url: https://your-app-url.com
+    steps:
+      - uses: actions/checkout@v4
+
+      # TODO: Lataa koulutettu malli edellisestä jobista
+      # - uses: actions/download-artifact@v4
+      #   with:
+      #     name: trained-model-${{ github.sha }}
+      #     path: models/
+
+      # TODO: Docker build
+      # - name: Build Docker image
+      #   run: docker build -t market-intel-ml:${{ github.sha }} .
+
+      # TODO: Docker push (vaatii registry-secretin)
+      # - name: Login to Container Registry
+      #   uses: docker/login-action@v3
+      #   with:
+      #     registry: ghcr.io
+      #     username: ${{ github.actor }}
+      #     password: ${{ secrets.GITHUB_TOKEN }}
+      #
+      # - name: Push Docker image
+      #   run: |
+      #     docker tag market-intel-ml:${{ github.sha }} ghcr.io/${{ github.repository }}:${{ github.sha }}
+      #     docker tag market-intel-ml:${{ github.sha }} ghcr.io/${{ github.repository }}:latest
+      #     docker push ghcr.io/${{ github.repository }}:${{ github.sha }}
+      #     docker push ghcr.io/${{ github.repository }}:latest
+
+      # TODO: Smoke test deployed image
+      # - name: Smoke test
+      #   run: |
+      #     docker run -d -p 8000:8000 --name test market-intel-ml:${{ github.sha }}
+      #     sleep 5
+      #     curl -f http://localhost:8000/health || exit 1
+      #     docker stop test

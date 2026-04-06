@@ -1,0 +1,65 @@
+# Pre-commit hooks — Automaattinen laatutarkistus ennen committia
+# =================================================================
+#
+# OPPIMISAIHEET:
+# - Pre-commit: git hooks jotka ajetaan automaattisesti ennen committia
+# - Jos tarkistus epäonnistuu, commit estetään -> virheet eivät pääse repoon
+# - Tämä on "shift left" -periaate: löydä virheet mahdollisimman aikaisin
+#
+# ASENNUS:
+#   pip install pre-commit
+#   pre-commit install          # Asentaa hookit .git/hooks/ -kansioon
+#   pre-commit run --all-files  # Aja kerran kaikille tiedostoille
+#
+# KÄYTTÖ:
+#   git add .
+#   git commit -m "..."         # Pre-commit ajetaan automaattisesti!
+#   # Jos hook epäonnistuu -> commit estetään -> korjaa virhe -> yritä uudelleen
+
+repos:
+  # --- Yleiset tarkistukset ---
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.5.0
+    hooks:
+      - id: trailing-whitespace       # Poistaa rivin lopun välilyönnit
+      - id: end-of-file-fixer         # Varmistaa tiedoston lopun rivinvaihdon
+      - id: check-yaml                # Validoi YAML-tiedostot
+      - id: check-json                # Validoi JSON-tiedostot
+      - id: check-toml                # Validoi TOML-tiedostot
+      - id: check-added-large-files   # Estää suurten tiedostojen commitin (>500KB)
+        args: ['--maxkb=500']
+      - id: check-merge-conflict      # Estää merge-konfliktien commitin
+      - id: debug-statements          # Löytää unohtuneet breakpoint()-kutsut
+      - id: detect-private-key        # Estää yksityisten avainten commitin
+
+  # --- Python-koodin formatointi ja lintaus ---
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.1.9
+    hooks:
+      - id: ruff                       # Lintaus (korvaa flake8, isort, pyupgrade)
+        args: [--fix]
+      - id: ruff-format               # Formatointi (korvaa black)
+
+  # --- Tyyppi-tarkistus ---
+  # TODO: Ota käyttöön kun olet lisännyt type hintejä koodiin:
+  # - repo: https://github.com/pre-commit/mirrors-mypy
+  #   rev: v1.7.1
+  #   hooks:
+  #     - id: mypy
+  #       additional_dependencies: [pandas-stubs, types-requests]
+
+  # --- Tietoturva ---
+  # TODO: Ota käyttöön kun haluat skannata riippuvuuksia:
+  # - repo: https://github.com/PyCQA/bandit
+  #   rev: 1.7.6
+  #   hooks:
+  #     - id: bandit
+  #       args: ["-c", "pyproject.toml"]
+  #       additional_dependencies: ["bandit[toml]"]
+
+  # --- Jupyter notebooks ---
+  # TODO: Ota käyttöön jos haluat puhdistaa notebook-outputit ennen committia:
+  # - repo: https://github.com/kynan/nbstripout
+  #   rev: 0.6.1
+  #   hooks:
+  #     - id: nbstripout              # Poistaa output-solut notebookeista

@@ -1,0 +1,134 @@
+# VAIHE 5 - Tehtävä 5.2: Docker Compose
+# ========================================
+#
+# OPPIMISAIHEET:
+# - services: jokainen palvelu omassa kontissa
+# - ports: porttien mappaus host -> container
+# - volumes: datan pysyvyys (kontti kuolee -> data säilyy)
+# - depends_on + healthcheck: palvelut käynnistyvät oikeassa järjestyksessä
+# - networks: palvelujen välinen verkko (api voi kutsua mlflow:5000)
+# - environment / env_file: ympäristömuuttujat
+#
+# PARANNUS vs alkuperäinen:
+# - Prometheus + Grafana lisätty (observability stack)
+# - Health checkit kaikille palveluille
+# - Named volumes (data säilyy docker compose down jälkeen)
+# - Erillinen network (turvallisuus)
+# - env_file: .env-tiedostosta (ei kovakoodattuja arvoja)
+#
+# KÄYTTÖ:
+#   docker compose up --build        # Käynnistä kaikki
+#   docker compose up --build api    # Vain API
+#   docker compose logs api -f       # Seuraa API:n lokeja
+#   docker compose down              # Pysäytä
+#   docker compose down -v           # Pysäytä + poista volumet
+#
+# PORTIT:
+#   http://localhost:8000       API (Swagger: /docs)
+#   http://localhost:5000       MLflow UI
+#   http://localhost:9090       Prometheus
+#   http://localhost:3000       Grafana (admin/admin)
+#
+# TODO: Poista kommenttimerkit (#) palveluista kun olet valmis.
+
+# services:
+#
+#   # === API-palvelu (sinun koodisi) ===
+#   api:
+#     build:
+#       context: .
+#       dockerfile: Dockerfile
+#     container_name: market-intel-api
+#     ports:
+#       - "8000:8000"
+#     env_file:
+#       - .env
+#     environment:
+#       - ENVIRONMENT=production
+#       - MLFLOW_TRACKING_URI=http://mlflow:5000
+#     volumes:
+#       - model_data:/app/models
+#     depends_on:
+#       mlflow:
+#         condition: service_healthy
+#     healthcheck:
+#       test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+#       interval: 30s
+#       timeout: 5s
+#       retries: 3
+#       start_period: 10s
+#     networks:
+#       - ml-network
+#     restart: unless-stopped
+#
+#   # === MLflow Tracking Server ===
+#   mlflow:
+#     image: python:3.11-slim
+#     container_name: market-intel-mlflow
+#     command: >
+#       bash -c "pip install mlflow &&
+#                mlflow server
+#                --host 0.0.0.0
+#                --port 5000
+#                --backend-store-uri sqlite:///mlflow/mlflow.db
+#                --default-artifact-root /mlflow/artifacts"
+#     ports:
+#       - "5000:5000"
+#     volumes:
+#       - mlflow_data:/mlflow
+#     healthcheck:
+#       test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
+#       interval: 30s
+#       timeout: 10s
+#       retries: 5
+#       start_period: 30s
+#     networks:
+#       - ml-network
+#     restart: unless-stopped
+#
+#   # === Prometheus (metriikoiden keräys) ===
+#   # TODO: Luo prometheus/prometheus.yml konfiguraatiotiedosto
+#   prometheus:
+#     image: prom/prometheus:v2.48.0
+#     container_name: market-intel-prometheus
+#     ports:
+#       - "9090:9090"
+#     volumes:
+#       - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+#       - prometheus_data:/prometheus
+#     networks:
+#       - ml-network
+#     restart: unless-stopped
+#
+#   # === Grafana (dashboardit) ===
+#   grafana:
+#     image: grafana/grafana:10.2.0
+#     container_name: market-intel-grafana
+#     ports:
+#       - "3000:3000"
+#     environment:
+#       - GF_SECURITY_ADMIN_USER=admin
+#       - GF_SECURITY_ADMIN_PASSWORD=admin
+#     volumes:
+#       - grafana_data:/var/lib/grafana
+#       - ./grafana/dashboards:/etc/grafana/provisioning/dashboards
+#     depends_on:
+#       - prometheus
+#     networks:
+#       - ml-network
+#     restart: unless-stopped
+#
+# volumes:
+#   model_data:
+#     name: market-intel-models
+#   mlflow_data:
+#     name: market-intel-mlflow
+#   prometheus_data:
+#     name: market-intel-prometheus
+#   grafana_data:
+#     name: market-intel-grafana
+#
+# networks:
+#   ml-network:
+#     name: market-intel-network
+#     driver: bridge

@@ -1,0 +1,17 @@
+__pycache__
+*.pyc
+.venv
+venv
+.git
+.gitignore
+.github
+data/raw
+mlruns
+mlartifacts
+notebooks
+tests
+reports
+*.md
+.dockerignore
+Makefile
+.dvc

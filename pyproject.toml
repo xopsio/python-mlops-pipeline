@@ -1,0 +1,36 @@
+[project]
+name = "market-intel-ml"
+version = "0.1.0"
+description = "Market Intelligence Connector — ML Engineering / Production ML"
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+addopts = "-v --tb=short"
+markers = [
+    "integration: End-to-end integraatiotestit (koko pipeline)",
+    "slow: Hitaat testit (suorituskyky, load testing)",
+    "phase1: Vaihe 1 checkpoint (data pipeline)",
+    "phase2: Vaihe 2 checkpoint (features + mallit)",
+    "phase3: Vaihe 3 checkpoint (experiment tracking)",
+    "phase4: Vaihe 4 checkpoint (pipeline + validation)",
+    "phase5: Vaihe 5 checkpoint (API + Docker)",
+    "phase6: Vaihe 6 checkpoint (monitoring + production)",
+]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "UP", "B", "SIM"]
+ignore = ["E501"]
+
+[tool.mypy]
+python_version = "3.11"
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = false

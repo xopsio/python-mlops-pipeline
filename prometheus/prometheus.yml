@@ -1,0 +1,37 @@
+# Prometheus Configuration
+# ========================
+#
+# OPPIMISAIHEET:
+# - Prometheus scrape: hakee metriikat palveluilta HTTP:llä
+# - scrape_interval: kuinka usein metriikat haetaan
+# - targets: mistä osoitteista metriikat haetaan
+# - labels: metatiedot metriikkojen ryhmittelyyn
+# - Docker-verkossa palvelut löytyvät nimellä (api:8000, ei localhost)
+#
+# KÄYTTÖ:
+#   http://localhost:9090        Prometheus UI
+#   http://localhost:9090/targets Status: ovatko targetit UP?
+
+global:
+  scrape_interval: 15s     # Hae metriikat 15s välein
+  evaluation_interval: 15s # Evaluoi hälytyssäännöt 15s välein
+
+scrape_configs:
+  # --- Market Intelligence API ---
+  - job_name: "market-intel-api"
+    metrics_path: "/metrics"
+    static_configs:
+      - targets: ["api:8000"]  # Docker-verkossa: palvelun nimi + portti
+        labels:
+          environment: "production"
+          service: "market-intel"
+
+  # --- Prometheus itse (itsemonitorointi) ---
+  - job_name: "prometheus"
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  # TODO: Lisää kun muita palveluja tulee:
+  # - job_name: "node-exporter"
+  #   static_configs:
+  #     - targets: ["node-exporter:9100"]

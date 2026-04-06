@@ -1,0 +1,55 @@
+# === Phase 1: Data Engineering + ML Basics ===
+numpy>=1.24.0
+pandas>=2.0.0
+requests>=2.31.0
+pyarrow>=14.0.0          # Parquet support
+jupyter>=1.0.0
+matplotlib>=3.7.0
+seaborn>=0.12.0
+aiohttp>=3.9.0           # Async HTTP (rinnakkainen API-haku)
+
+# === Phase 2: Feature Engineering + Model Development ===
+scikit-learn>=1.3.0
+
+# === Phase 3: Experiment Tracking + Hyperparameter Tuning ===
+mlflow>=2.9.0
+optuna>=3.4.0
+xgboost>=2.0.0
+
+# === Phase 4: Pipeline + Data Validation ===
+prefect>=2.14.0
+pandera>=0.17.0
+great-expectations>=0.18.0
+
+# === Phase 5: Model Serving + Deployment ===
+fastapi>=0.104.0
+uvicorn>=0.24.0
+pydantic>=2.5.0
+pydantic-settings>=2.1.0 # Keskitetty konfiguraatio (.env)
+httpx>=0.25.0            # async HTTP client & testing
+slowapi>=0.1.9           # API rate limiting
+
+# === Phase 6: Monitoring + Production ===
+evidently>=0.4.0
+structlog>=23.2.0
+prometheus-client>=0.19.0
+
+# === Testing ===
+pytest>=7.4.0
+pytest-cov>=4.1.0
+pytest-asyncio>=0.23.0
+faker>=22.0.0            # Synteettisen datan generointi
+locust>=2.20.0           # Load testing
+
+# === Code Quality ===
+ruff>=0.1.0
+mypy>=1.7.0
+pre-commit>=3.6.0        # Git hooks automaattiseen laatutarkistukseen
+pip-audit>=2.6.0         # Riippuvuuksien tietoturvaskannaus
+
+# === Profiling & Debugging ===
+memory-profiler>=0.61.0  # Muistinkäytön profilointi
+line-profiler>=4.1.0     # Rivikohtainen suorituskykyprofilointi
+
+# === Data Version Control ===
+dvc>=3.30.0

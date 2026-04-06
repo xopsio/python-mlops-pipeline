@@ -1,0 +1,101 @@
+# DVC Pipeline — Toistettava ML-pipeline
+# =========================================
+#
+# OPPIMISAIHEET:
+# - DVC pipeline: vaiheet, riippuvuudet, outputit
+# - Toistettavuus: dvc repro ajaa koko pipelinen uudelleen
+# - Välimuisti: DVC ajaa vain muuttuneet vaiheet
+# - dvc dag: näyttää pipeline-graafin
+#
+# KÄYTTÖ:
+#   dvc repro              # Aja koko pipeline
+#   dvc repro train        # Aja vain train-vaihe (+ riippuvuudet)
+#   dvc dag                # Näytä pipeline DAG
+#   dvc params diff        # Vertaa parametrimuutoksia
+#   dvc metrics show       # Näytä metriikat
+#   dvc metrics diff       # Vertaa metriikoita edelliseen
+#
+# TODO: Toteuta jokainen vaihe niin että se toimii itsenäisenä skriptinä
+#       ja tuottaa outputin seuraavalle vaiheelle.
+
+stages:
+  ingest:
+    cmd: python -m src.data_ingestion
+    deps:
+      - src/data_ingestion.py
+      - src/config.py
+    outs:
+      - data/raw/companies.parquet
+      - data/raw/industry_stats.parquet
+    # TODO: Lisää params kun config.py on toteutettu:
+    # params:
+    #   - api_timeout_seconds
+    #   - api_max_retries
+
+  validate_raw:
+    cmd: python -m src.validation --stage raw
+    deps:
+      - src/validation.py
+      - data/raw/companies.parquet
+      - data/raw/industry_stats.parquet
+    # TODO: Tämä vaihe ei tuota tiedostoja, mutta varmistaa datan laadun
+    # outs:
+    #   - reports/data_quality_raw.json
+
+  features:
+    cmd: python -m src.features
+    deps:
+      - src/features.py
+      - data/raw/companies.parquet
+      - data/raw/industry_stats.parquet
+    outs:
+      - data/processed/features.parquet
+      - data/processed/target.parquet
+
+  validate_features:
+    cmd: python -m src.validation --stage features
+    deps:
+      - src/validation.py
+      - data/processed/features.parquet
+    # outs:
+    #   - reports/data_quality_features.json
+
+  train:
+    cmd: python -m src.training
+    deps:
+      - src/training.py
+      - src/model.py
+      - data/processed/features.parquet
+      - data/processed/target.parquet
+    outs:
+      - models/model.pkl
+    metrics:
+      - reports/metrics.json:
+          cache: false
+    plots:
+      - reports/confusion_matrix.png:
+          cache: false
+    # TODO: Lisää params:
+    # params:
+    #   - test_size
+    #   - random_state
+    #   - cv_folds
+
+  evaluate:
+    cmd: python -m src.model_validation
+    deps:
+      - src/model_validation.py
+      - models/model.pkl
+      - data/processed/features.parquet
+      - data/processed/target.parquet
+    metrics:
+      - reports/validation_results.json:
+          cache: false
+
+# TODO: Lisää params-tiedosto kun config.py on toteutettu:
+# params.yaml sisältäisi:
+#   test_size: 0.2
+#   random_state: 42
+#   cv_folds: 5
+#   min_pr_auc_threshold: 0.3
+#   min_roc_auc_threshold: 0.7

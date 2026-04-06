@@ -1,0 +1,107 @@
+{
+  "_comment": "PARANNUS: Grafana Dashboard Provisioning",
+  "_instructions": [
+    "Tämä on Grafana dashboard -tiedosto JSON-muodossa.",
+    "Voit importata sen Grafana UI:ssa: Dashboards -> Import -> Upload JSON.",
+    "Tai käytä provisioning: kopioi grafana/provisioning/ -kansioon.",
+    "",
+    "OPPIMISAIHEET:",
+    "- Grafana dashboard JSON -formaatti",
+    "- Panels: graph, stat, table, heatmap",
+    "- PromQL: Prometheus-kyselykieli",
+    "- Variables: dashboard-tason muuttujat (esim. model_version)",
+    "- Alerting: Grafana-hälytykset kynnysarvojen perusteella",
+    "",
+    "TODO: Toteuta dashboard manuaalisesti Grafana UI:ssa ja exporttaa JSON tänne.",
+    "Alla on skeleton jonka pohjalta voit rakentaa."
+  ],
+  "dashboard": {
+    "title": "Market Intelligence - ML Pipeline",
+    "uid": "market-intel-ml",
+    "tags": ["ml", "market-intel", "production"],
+    "timezone": "browser",
+    "refresh": "30s",
+    "time": {
+      "from": "now-6h",
+      "to": "now"
+    },
+    "panels": [
+      {
+        "_comment": "TODO: Panel 1 - Request Rate",
+        "title": "Request Rate (req/s)",
+        "type": "timeseries",
+        "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+        "targets": [
+          {
+            "expr": "rate(prediction_requests_total[5m])",
+            "legendFormat": "{{endpoint}} {{status}}"
+          }
+        ]
+      },
+      {
+        "_comment": "TODO: Panel 2 - Prediction Latency",
+        "title": "Prediction Latency (p50, p95, p99)",
+        "type": "timeseries",
+        "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.50, rate(prediction_latency_seconds_bucket[5m]))",
+            "legendFormat": "p50"
+          },
+          {
+            "expr": "histogram_quantile(0.95, rate(prediction_latency_seconds_bucket[5m]))",
+            "legendFormat": "p95"
+          },
+          {
+            "expr": "histogram_quantile(0.99, rate(prediction_latency_seconds_bucket[5m]))",
+            "legendFormat": "p99"
+          }
+        ]
+      },
+      {
+        "_comment": "TODO: Panel 3 - Error Rate",
+        "title": "Error Rate (%)",
+        "type": "stat",
+        "gridPos": { "h": 4, "w": 6, "x": 0, "y": 8 },
+        "targets": [
+          {
+            "expr": "rate(prediction_requests_total{status='error'}[5m]) / rate(prediction_requests_total[5m]) * 100"
+          }
+        ]
+      },
+      {
+        "_comment": "TODO: Panel 4 - Total Requests",
+        "title": "Total Requests",
+        "type": "stat",
+        "gridPos": { "h": 4, "w": 6, "x": 6, "y": 8 },
+        "targets": [
+          {
+            "expr": "prediction_requests_total"
+          }
+        ]
+      },
+      {
+        "_comment": "TODO: Panel 5 - ML Score Distribution",
+        "title": "ML Score Distribution (P(closed_within_24_months))",
+        "type": "histogram",
+        "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+        "targets": [
+          {
+            "expr": "model_prediction_ml_score_bucket"
+          }
+        ]
+      },
+      {
+        "_comment": "TODO: Panel 6 - Model Info",
+        "title": "Active Model",
+        "type": "table",
+        "gridPos": { "h": 4, "w": 12, "x": 0, "y": 12 },
+        "targets": [
+          {
+            "expr": "model_info"
+          }
+        ]
+      }
+    ]
+  }
+}

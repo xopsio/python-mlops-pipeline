@@ -1,0 +1,10 @@
+# DVC ignore patterns
+.git
+.gitignore
+__pycache__
+*.pyc
+.venv
+venv
+mlruns
+mlartifacts
+notebooks/.ipynb_checkpoints

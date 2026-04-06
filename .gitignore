@@ -1,0 +1,73 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+dist/
+build/
+*.egg
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Data (versioned separately with DVC)
+data/raw/*.csv
+data/raw/*.json
+data/raw/*.parquet
+data/processed/*.csv
+data/processed/*.parquet
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+
+# DVC
+/data/*.dvc
+
+# MLflow
+mlruns/
+mlartifacts/
+
+# Models
+models/*.pkl
+models/*.joblib
+models/*.onnx
+!models/.gitkeep
+
+# Environment variables
+.env
+
+# Logs
+logs/
+*.log
+
+# Docker
+docker-compose.override.yml
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Evidently reports
+reports/*.html
+reports/*.json
+!reports/.gitkeep
+!reports/lineage/.gitkeep
+
+# Feature store cache
+data/feature_store/*.parquet
+data/feature_store/*_meta.json
+
+# Prometheus & Grafana data (Docker volumes)
+prometheus/data/
+grafana/data/
